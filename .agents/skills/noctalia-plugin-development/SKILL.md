@@ -13,7 +13,7 @@ description: >-
 
 ## Source and compatibility contract
 
-This skill is derived from the **user-provided Noctalia source snapshot** (`noctalia-src.zip`), whose docs identify native Noctalia v5 plugins and plugin API **levels 3–42**. The snapshot's levels 35–42 have no released Noctalia version mapped; **do not assume they ship in a stable build**. Consult the target installation, its source, and `references/plugin-api.json` before selecting features. The included `references/source-docs/` is an **offline copy of the snapshot's plugin development docs**, not a guarantee that the installed host matches them.
+This skill tracks **upstream Noctalia `main` at commit `e0edd28` (2026-11-26)**, which defines plugin API **levels 3–59**. Release status at that commit: levels 3–43 shipped up to v5.4.0, levels 44–53 shipped in **v5.5.0** (the latest release), and **levels 54–59 are unreleased**. Upstream's ledger leaves 44–53 without a version even though v5.5.0 ships them; `references/compatibility.md` has the corrected mapping. Consult the target installation, its source, and `references/plugin-api.json` before selecting features. The included `references/source-docs/` is an **offline copy of `main`'s plugin development docs**, not a guarantee that the installed host matches them. Where v5.5.0 and `main` behave differently, `references/compatibility.md` says so.
 
 **Critical distinction:** This is a **native Wayland/OpenGL ES Noctalia v5+ plugin skill**. Plugin code is Luau (`*.luau`) with `plugin.toml`; **do not generate Quickshell/QML, `manifest.json`, `main.qml`, or JavaScript UI components** for this target. If user code is clearly targeting legacy Noctalia, confirm its installed version or explicitly describe a migration.
 
@@ -59,11 +59,14 @@ When working within this skill directory, use paths above. In a different workin
 ## Non-negotiable implementation rules
 
 - **Entry isolation:** never assume Lua globals/functions can cross entry VMs. Share plain data via `noctalia.state.*`; changes are copied and process-lifetime only. Loaded modules are cached separately per entry, not globally.
-- **Settings are declared:** `noctalia.getConfig(key)` only resolves keys from plugin-level `[[setting]]` and applicable entry settings. Use `noctalia.getSetting(path)` only for general shell configuration (API ≥26). Manifest `label_key`/`description_key` must resolve in `translations/en.json`.
+- **Settings are declared:** `noctalia.getConfig(key)` only resolves keys from plugin-level `[[setting]]` and applicable entry settings. Use `noctalia.getSetting(path)` only for general shell configuration (API ≥26). Manifest `label_key`/`description_key` must resolve in `translations/en.json`. The host flattens nested objects, so `{"settings": {"x": {"label": "…"}}}` and `{"settings.x.label": "…"}` are equivalent; the community catalog CI requires the nested form. Mark credentials with `secret = true` on `string`, `string_list` or `string_map` settings (API ≥47).
 - **Callbacks:** UI `onChange` callbacks receive **strings**; convert types intentionally (`value == "true"`, `tonumber(value)`). Named global callback strings work from the baseline; inline closures require API ≥9.
 - **Keyboard ownership:** bars cannot host interactive keyboard controls. Panels can; special key capture requires explicit `capture_keys` (API ≥13). `Escape` remains host-owned.
 - **UI state:** `ui.input` is *uncontrolled* after initialization, whereas toggle/select/slider are value-driven. Repeated UI nodes need stable `key` values. `ui.image` paths are local files, not URLs.
+- **Set style props every render:** `main` resets a dropped `fill`/`radius`/`border`/`softness` on a retained node, but **v5.5.0 keeps the last value** on `ui.box`. A keyed node that sometimes has a border must pass an explicit "off" value (for example `border = "#00000000", borderWidth = 0`) on the renders where it has none.
+- **Color roles:** use `surface_container` and `outline_variant`; `surface_variant` and `outline` are retired since API 43 (still aliased, with a deprecation warning). Container roles themselves need API ≥43.
 - **Bar ownership:** do not mix imperative `setText`/`setGlyph` with an active `barWidget.render` tree; choose one presentation model. Widget action bindings can override pointer callbacks; middle-click defaults to opening settings.
+- **Compositor events:** on API ≥54 prefer `noctalia.compositor.subscribe` (Umbriel, niri, Hyprland) over spawning `socat`/`niri msg event-stream`; it is unreleased, so keep a `runStream` fallback or gate the plugin on a `main` build.
 - **Security:** plugins are trusted user code, **not filesystem or permission sandboxed**. Never eval untrusted strings or interpolate untrusted input into a shell command. Prefer `noctalia.runAsync({ program, arg1, ... }, callback)` with API ≥24. Do not embed credentials in command-line arguments/logs; use native HTTP headers and avoid `allow_insecure_tls`.
 - **Performance:** prefer async I/O and request debouncing; avoid tight update loops or high-frequency file reads. Use `onExit` to clean up external resources, accounting for abrupt shutdown where callbacks cannot run.
 - **Persistence:** write under `noctalia.pluginDataDir()`, never the plugin source/runtime copy. Avoid saving secrets in world-readable files; document secrets handling and third-party network traffic.
@@ -73,7 +76,7 @@ When working within this skill directory, use paths above. In a different workin
 
 - [ ] Manifest parses; identity/version/API valid; one or more unique entry ids with readable `.luau` files.
 - [ ] Every referenced declared setting matches a type, default, translation, and usage site.
-- [ ] Minimum `plugin_api` covers all used features; unreleased levels are called out.
+- [ ] Minimum `plugin_api` covers all used features; levels above 53 are called out as unreleased.
 - [ ] Entry scripts implement supported lifecycle hooks, scoped correctly to each entry type.
 - [ ] No unauthorized shell interpolation; errors/async races/reloads handled; no leaked external resources.
 - [ ] UI sizing, focus, empty/loading/error states, tooltip/labels, and theme roles tested as applicable.

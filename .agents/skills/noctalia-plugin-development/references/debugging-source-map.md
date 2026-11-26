@@ -1,6 +1,6 @@
 # Deep debugging: where the native Noctalia host implements plugin behavior
 
-These are file paths **inside the user-provided Noctalia C++ source archive**, not files required for an individual plugin package. Use them when docs and live behavior disagree, when debugging host bugs, or when writing a plugin against a customized host build.
+These are file paths **in the Noctalia host source** (https://github.com/noctalia-dev/noctalia; all verified to exist at `main` commit `e0edd28`), not files required for an individual plugin package. Check out the tag matching the installed build (for example `v5.5.0`) before drawing conclusions. Use them when docs and live behavior disagree, when debugging host bugs, or when writing a plugin against a customized host build.
 
 | Symptom / question | Inspect in Noctalia host source | Diagnostics |
 | --- | --- | --- |
@@ -15,6 +15,9 @@ These are file paths **inside the user-provided Noctalia C++ source archive**, n
 | Control-center tile or desktop widget missing | `src/shell/control_center/plugin_shortcut.cpp`, `src/shell/desktop/widgets/plugin_desktop_widget.cpp` | Confirm entry enabled, location registered, surfaces present |
 | Plugin data or Git source precedence incorrect | `src/scripting/plugin_source_paths.cpp`, `plugin_catalog.cpp`, `plugin_git.cpp`, `plugin_state_store.cpp` | Inspect resolved runtime/source/data directory |
 | Unexpected plugin API feature behavior | `src/scripting/plugin_api.h`, `docs/plugin-api.json` | Cross-check actual compiled `kCurrentPluginApiVersion` |
+| A style prop sticks after it is removed from the tree; a node keeps an old border or fill | `src/scripting/ui/ui_tree_reconciler.cpp` (per-type update branch) | Compare the branch for that control on the installed tag; v5.5.0's `ui.box` never resets dropped props |
+| Translation key not found; nested vs dotted keys | `src/scripting/plugin_i18n.cpp` (`flattenTranslations`) | Nested objects are joined with dots; check the final dotted key |
+| Color role ignored or deprecation warning in the log | `lib/ui/palette.cpp` | Retired `surface_variant`/`outline` are aliased with a one-time warning |
 
 ## Repro procedure
 
@@ -32,4 +35,4 @@ These are file paths **inside the user-provided Noctalia C++ source archive**, n
 - Isolation: a service and panel never share Luau globals. A `require` cache is also per-entry and can be hot-reloaded independently.
 - Resource cleanup: streams owned by entry runtime terminate on reload; detached commands can outlive the runtime. `onExit` does not run on crashes/SIGKILL.
 - Privacy: settings are not a cryptographic secret store; native plugins can run system commands, read files and call HTTP. Treat all third-party plugin code as trusted execution.
-- Compatibility: a feature defined in the source's API 42 table may be unreleased in a packaged host. Verify actual compiled `plugin_api` constants and do not mislabel API adoption as backward-compatible.
+- Compatibility: a feature in the bundled ledger (levels up to 59) may be unreleased in a packaged host; v5.5.0 stops at 53. Verify actual compiled `plugin_api` constants and do not mislabel API adoption as backward-compatible.

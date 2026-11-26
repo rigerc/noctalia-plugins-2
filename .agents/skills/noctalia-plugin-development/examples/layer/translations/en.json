@@ -1,3 +1,7 @@
 {
-  "settings.label.label": "Display label"
+  "settings": {
+    "label": {
+      "label": "Display label"
+    }
+  }
 }

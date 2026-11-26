@@ -1,27 +1,40 @@
 # Demo
 
-A minimal **Noctalia v5+ native Luau plugin** (`starter` starter).
+Demo is a minimal Noctalia v5+ native Luau plugin generated from the `starter` starter.
 
-## Install and test
+## Plugin
 
-Copy this plugin directory under `$XDG_DATA_HOME/noctalia/plugins/demo/`, or add a `path` source to the **parent repository directory**. Then enable it in Noctalia Settings → Plugins or with:
+| Field | Value |
+| --- | --- |
+| ID | `acme/demo` |
+| Widget | `status` |
+| Panel | `panel` |
+| Service | `service` |
+
+## Usage
+
+Copy this directory to `$XDG_DATA_HOME/noctalia/plugins/demo/`, or add a `path` source pointing at the parent repository. Then enable it in **Settings → Plugins** or with:
 
 ```sh
 noctalia msg plugins enable acme/demo
 ```
 
-Run local checks:
+Place `acme/demo:status` on a bar and click it to open the panel, or run:
 
 ```sh
-python3 /path/to/noctalia-plugin-development/scripts/validate_plugin.py .
-noctalia plugins lint .   # available in Noctalia builds exposing offline plugin lint
+noctalia msg panel-toggle acme/demo:panel
 ```
 
-For a bar widget, place `acme/demo:status` on a bar. Click it to open `acme/demo:panel`.
+## Settings
+
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | `Demo` | Text the plugin shows. |
 
 ## Notes
 
 - Set `plugin_api` to the *oldest required* feature level, not the latest advertised.
-- Files run in isolated Luau entry VMs; cross-entry values use `noctalia.state`.
-- Settings labels live under `translations/en.json`.
-- This generated plugin was statically scaffolded; verify in a matching live Noctalia/Wayland session.
+- Each entry runs in its own Luau VM; share values between entries with `noctalia.state`.
+- Before publishing, add a `thumbnail.webp` and check this README against the catalog's rules.
+- Static checks: `python3 /path/to/noctalia-plugin-development/scripts/validate_plugin.py .` and `noctalia plugins lint .`
+- This plugin was scaffolded statically; verify it in a live Noctalia/Wayland session.

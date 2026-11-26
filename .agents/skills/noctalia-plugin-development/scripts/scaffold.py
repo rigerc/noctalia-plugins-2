@@ -11,6 +11,12 @@ KINDS = (
     "starter", "widget", "panel", "service", "shortcut", "launcher_provider",
     "desktop_widget", "layer",
 )
+# Tags from the community catalog's allowed list, one set per scaffold kind.
+KIND_TAGS = {
+    "starter": ["bar", "panel", "service"], "widget": ["bar"], "panel": ["panel"],
+    "service": ["service"], "shortcut": ["shortcut"], "launcher_provider": ["launcher"],
+    "desktop_widget": ["desktop"], "layer": ["utility"],
+}
 PLUGIN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
 
@@ -33,6 +39,8 @@ def make_files(plugin_id: str, name: str, kind: str) -> dict[str, str]:
         'license = "MIT"',
         f'description = {json.dumps(name + " native Luau plugin.", ensure_ascii=True)}',
         'icon = "puzzle"',
+        f'tags = {json.dumps(KIND_TAGS[kind])}',
+        'dependencies = []',
         '',
         '[[setting]]',
         'key = "label"',
@@ -41,8 +49,10 @@ def make_files(plugin_id: str, name: str, kind: str) -> dict[str, str]:
         f'default = {json.dumps(name, ensure_ascii=True)}',
     ]
     files: dict[str, str] = {}
+    entries: list[tuple[str, str]] = []
 
     def entry(entry_type: str, entry_id: str, filename: str, props: list[str] | None = None) -> None:
+        entries.append((entry_type, entry_id))
         manifest.extend(['', f'[[{entry_type}]]', f'id = "{entry_id}"', f'entry = "{filename}"'])
         manifest.extend(props or [])
 
@@ -172,7 +182,8 @@ end
         entry("service", "controller", "controller.luau")
         entry("layer", "overlay", "layer.luau", [
             'layer = "top"', 'anchors = []', 'width = 340', 'height = 110',
-            'keyboard = "none"', 'click_through = true', 'visible = false',
+            # Hidden until the controller calls noctalia.layer.show (visible defaults to false).
+            'keyboard = "none"', 'click_through = true',
         ])
         files["controller.luau"] = '''--!nonstrict
 -- Show and hide with: noctalia msg plugin AUTHOR/NAME:controller all show|hide
@@ -192,40 +203,56 @@ layer.render(ui.column({ padding = 16, gap = 8, fill = "surface", radius = 12 },
 '''
     manifest.append('')
     files["plugin.toml"] = "\n".join(manifest)
-    files["translations/en.json"] = json.dumps({"settings.label.label": "Display label"}, indent=2) + "\n"
+    # Nested objects: the host flattens them to `settings.label.label`, and the
+    # community catalog CI rejects dotted keys.
+    files["translations/en.json"] = json.dumps({"settings": {"label": {"label": "Display label"}}}, indent=2) + "\n"
+
+    entry_lines = "\n".join(f"| {kind_name.replace('_', ' ').capitalize()} | `{entry_id}` |" for kind_name, entry_id in entries)
+    prefix_row = '| Launcher prefix | `/demo` |\n' if kind == "launcher_provider" else ''
+    usage = (
+        f'Place `{plugin_id}:status` on a bar and click it to open the panel, or run:\n\n'
+        f'```sh\nnoctalia msg panel-toggle {plugin_id}:panel\n```\n' if is_combo else
+        f'Place `{plugin_id}:status` on a bar.\n' if kind == "widget" else
+        f'Open the panel with:\n\n```sh\nnoctalia msg panel-toggle {plugin_id}:panel\n```\n' if kind == "panel" else
+        f'Show and hide the layer with `noctalia msg plugin {plugin_id}:controller all show` (or `hide`). '
+        'Layer entries need plugin API 36 or newer (Noctalia v5.4.0+).\n' if kind == "layer" else
+        f'Test IPC with `noctalia msg plugin {plugin_id}:service all refresh`.\n' if kind == "service" else
+        'Type `/demo` in the launcher to see the sample results.\n' if kind == "launcher_provider" else
+        'Enable the plugin and configure its entry through the Noctalia UI.\n'
+    )
     files["README.md"] = f'''# {name}
 
-A minimal **Noctalia v5+ native Luau plugin** (`{kind}` starter).
+{name} is a minimal Noctalia v5+ native Luau plugin generated from the `{kind}` starter.
 
-## Install and test
+## Plugin
 
-Copy this plugin directory under `$XDG_DATA_HOME/noctalia/plugins/{slug}/`, or add a `path` source to the **parent repository directory**. Then enable it in Noctalia Settings → Plugins or with:
+| Field | Value |
+| --- | --- |
+| ID | `{plugin_id}` |
+{entry_lines}
+{prefix_row}
+## Usage
+
+Copy this directory to `$XDG_DATA_HOME/noctalia/plugins/{slug}/`, or add a `path` source pointing at the parent repository. Then enable it in **Settings → Plugins** or with:
 
 ```sh
 noctalia msg plugins enable {plugin_id}
 ```
 
-Run local checks:
+{usage}
+## Settings
 
-```sh
-python3 /path/to/noctalia-plugin-development/scripts/validate_plugin.py .
-noctalia plugins lint .   # available in Noctalia builds exposing offline plugin lint
-```
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | `{name}` | Text the plugin shows. |
 
-''' + (
-        f'For a bar widget, place `{plugin_id}:status` on a bar. Click it to open `{plugin_id}:panel`.\n\n' if is_combo else
-        f'Place `{plugin_id}:status` on a bar.\n\n' if kind == "widget" else
-        f'Open the panel using `noctalia msg panel-toggle {plugin_id}:panel`.\n\n' if kind == "panel" else
-        f'Run `noctalia msg plugin {plugin_id}:controller all show` (or `hide`) to control the layer. This example requires plugin API ≥36, unreleased in the bundled source snapshot.\n\n' if kind == "layer" else
-        f'Test IPC with `noctalia msg plugin {plugin_id}:service all refresh`.\n\n' if kind == "service" else
-        'In the launcher use the `/demo` prefix to see sample results.\n\n' if kind == "launcher_provider" else
-        'Enable the plugin and configure its entry through the Noctalia UI.\n\n'
-    ) + '''## Notes
+## Notes
 
 - Set `plugin_api` to the *oldest required* feature level, not the latest advertised.
-- Files run in isolated Luau entry VMs; cross-entry values use `noctalia.state`.
-- Settings labels live under `translations/en.json`.
-- This generated plugin was statically scaffolded; verify in a matching live Noctalia/Wayland session.
+- Each entry runs in its own Luau VM; share values between entries with `noctalia.state`.
+- Before publishing, add a `thumbnail.webp` and check this README against the catalog's rules.
+- Static checks: `python3 /path/to/noctalia-plugin-development/scripts/validate_plugin.py .` and `noctalia plugins lint .`
+- This plugin was scaffolded statically; verify it in a live Noctalia/Wayland session.
 '''
     return files
 

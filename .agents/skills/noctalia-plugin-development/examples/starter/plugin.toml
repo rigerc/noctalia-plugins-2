@@ -6,6 +6,8 @@ author = "acme"
 license = "MIT"
 description = "Demo native Luau plugin."
 icon = "puzzle"
+tags = ["bar", "panel", "service"]
+dependencies = []
 
 [[setting]]
 key = "label"

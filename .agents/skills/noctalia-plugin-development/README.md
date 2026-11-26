@@ -1,6 +1,6 @@
 # Noctalia Plugin Development — Advanced AI Skill
 
-An installable, source-grounded skill for authoring native **Noctalia v5+** plugins using `plugin.toml` and isolated **Luau** entry scripts. Built against the user-supplied Noctalia C++ source/docs snapshot, which declares plugin API levels **3–42**. APIs 35–42 are listed as unreleased in that snapshot.
+An installable, source-grounded skill for authoring native **Noctalia v5+** plugins using `plugin.toml` and isolated **Luau** entry scripts. Tracks upstream Noctalia `main` at commit `e0edd28` (2026-11-26), which declares plugin API levels **3–59**. Levels up to 53 ship in v5.5.0; 54–59 are unreleased.
 
 ## What is included
 
@@ -42,11 +42,14 @@ noctalia plugins lint ./my-plugin
 
 ## Source and provenance
 
-From the user-provided `noctalia-src.zip`, SHA-256:
+Copied from https://github.com/noctalia-dev/noctalia at commit `e0edd282b809dd77804f9a25039d7caeb7f01ccd` (`main`, 2026-11-26):
 
-`98ae4363fd0923ca2e4d4e54d6ba877483bc3470c5d2a343caa8dab22c333cb9`
+- `docs/user/plugins/development/*.mdx` → `references/source-docs/`
+- `docs/plugin-api.json` → `references/plugin-api.json`
 
-Primary source paths in that archive: `docs/user/plugins/development/*.mdx`, `docs/plugin-api.json`, `src/scripting/plugin_api.h`, `src/scripting/plugin_manifest.cpp`, `src/scripting/plugin_id.h`, and `src/scripting/plugin_lint.cpp`. The original package's plugin API table maps levels 35–42 to an unreleased version. This skill does not ship the full original C++ source; it ships the seven relevant source documentation pages and the API JSON feature ledger.
+Release mapping and v5.5.0 behavior differences were checked against the `v5.5.0` tag (`src/scripting/plugin_api.h`, `src/scripting/ui/ui_tree_reconciler.cpp`). Upstream's ledger leaves levels 44–53 without a version even though v5.5.0 ships them; `references/compatibility.md` records the corrected mapping. The skill does not ship the C++ source.
+
+To refresh: copy the same two paths from a newer upstream commit, regenerate the table in `references/compatibility.md`, update `RELEASED_MAX_API` in `scripts/validate_plugin.py` when a release ships, add validator gates for new levels, and rerun `python3 -m unittest discover -s tests`.
 
 Official docs: https://docs.noctalia.dev/noctalia/plugins/development/
 

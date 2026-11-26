@@ -87,6 +87,75 @@ class SkillTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn("minimum recognizable level 36", result.stdout)
 
+    def test_flat_translations_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "demo"
+            run(SCAFFOLD, "--id", "me/demo", "--output", path)
+            (path / "translations/en.json").write_text('{"settings.label.label": "Display label"}\n')
+            result = run(VALIDATE, path)
+            self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_scaffold_uses_nested_translations_and_catalog_fields(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "demo"
+            run(SCAFFOLD, "--id", "me/demo", "--output", path)
+            self.assertIn('"settings": {', (path / "translations/en.json").read_text())
+            manifest = (path / "plugin.toml").read_text()
+            self.assertIn("tags = ", manifest)
+            self.assertIn("dependencies = []", manifest)
+
+    def test_latest_api_accepted_with_unreleased_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "demo"
+            run(SCAFFOLD, "--id", "me/demo", "--output", path)
+            manifest = path / "plugin.toml"
+            manifest.write_text(manifest.read_text().replace("plugin_api = 3", "plugin_api = 59"))
+            result = run(VALIDATE, path)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("above the latest released level", result.stdout)
+
+    def test_api_beyond_ledger_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "demo"
+            run(SCAFFOLD, "--id", "me/demo", "--output", path)
+            manifest = path / "plugin.toml"
+            manifest.write_text(manifest.read_text().replace("plugin_api = 3", "plugin_api = 60"))
+            result = run(VALIDATE, path)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("range 3..59", result.stdout)
+
+    def test_secret_requires_string_type(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "demo"
+            run(SCAFFOLD, "--id", "me/demo", "--output", path)
+            manifest = path / "plugin.toml"
+            text = manifest.read_text().replace("plugin_api = 3", "plugin_api = 47")
+            manifest.write_text(text.replace('type = "string"', 'type = "int"\nsecret = true').replace(
+                'default = "Demo"', "default = 1"))
+            result = run(VALIDATE, path)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("secret = true is only valid", result.stdout)
+
+    def test_compositor_subscribe_requires_api54(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "demo"
+            run(SCAFFOLD, "--id", "me/demo", "--kind", "service", "--output", path)
+            source = path / "service.luau"
+            source.write_text(source.read_text() + '\nnoctalia.compositor.subscribe(nil, function() end)\n')
+            result = run(VALIDATE, path)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("minimum recognizable level 54", result.stdout)
+
+    def test_retired_color_role_warns(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "demo"
+            run(SCAFFOLD, "--id", "me/demo", "--kind", "panel", "--output", path)
+            source = path / "panel.luau"
+            source.write_text(source.read_text().replace('fill = "surface"', 'fill = "surface_variant/0.5"'))
+            result = run(VALIDATE, path)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("'surface_variant' is retired", result.stdout)
+
     def test_missing_translation_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "demo"

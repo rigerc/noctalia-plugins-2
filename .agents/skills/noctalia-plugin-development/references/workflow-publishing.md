@@ -30,7 +30,7 @@ The exact entry IDs here are **examples**; use IDs declared in the plugin's `plu
 | Test | Static validator | Native offline lint | Running shell |
 | --- | :---: | :---: | :---: |
 | TOML parsing, required fields, versions, entry file path, English translations | ✓ | partial | ✓ |
-| Minimum API gates known from snapshot | ✓ (heuristic) | not guaranteed | ✓ |
+| Minimum API gates known from the ledger | ✓ (heuristic) | not guaranteed | ✓ |
 | Literal `getConfig("key")` setting key references | ✓ (entry scripts) | ✓ (entries + modules) | warnings |
 | Luau parse/type analysis | — | not a full compiler | runtime or luau-analyze |
 | Per-output bar size/orientation, panel keyboard focus, UI rendering | — | — | ✓ |
@@ -75,7 +75,7 @@ External installation of a repo:
 noctalia msg plugins source add my-repo git https://example.com/my-plugins.git
 ```
 
-Third-party submissions go to `noctalia-dev/community-plugins`, not `official-plugins`. Community submissions require `plugin.toml`, scripts, `README.md`, `thumbnail.webp`, and `translations/en.json`; run the community repository's own validator/CI before a PR. A plugin's `dependencies` metadata announces external tools but does **not** prevent enabling if dependencies are absent; detect availability in code and explain requirements in README.
+Third-party submissions go to `noctalia-dev/community-plugins`, not `official-plugins`. Community submissions require `plugin.toml`, scripts, `README.md`, `thumbnail.webp`, and `translations/en.json`; CI validates all of it and regenerates the catalog on merge. Directory names are first-come there. Run the community repository's own validator before a PR: it also requires root `tags` (from an allowed list) and `dependencies`, nested (not dotted) translation keys, and README `## Plugin` / `## Usage` (plus `## Settings` and `## Requirements` when applicable) sections. The scaffold produces all of these except the thumbnail. Images referenced by a path inside the plugin directory render on the store's detail page. A plugin's `dependencies` metadata announces external tools but does **not** prevent enabling if dependencies are absent; detect availability in code and explain requirements in README.
 
 ## Security and distribution review
 
@@ -84,9 +84,9 @@ Plugins execute as **trusted code**. No capability broker, filesystem sandbox, o
 ## References and trust order
 
 1. User's checked-out Noctalia source matching installed binary.
-2. This skill's offline snapshot under `references/source-docs/` and `references/plugin-api.json`.
+2. This skill's offline copy of upstream `main` (`e0edd28`) under `references/source-docs/` and `references/plugin-api.json`, plus the v5.5.0 differences in `references/compatibility.md`.
 3. Current official docs: https://docs.noctalia.dev/noctalia/plugins/development/
 4. Official plugin examples: https://github.com/noctalia-dev/official-plugins
 5. Community publishing repository: https://github.com/noctalia-dev/community-plugins
 
-If the source at #1 differs from this skill's snapshot, source at #1 wins. Never silently assume current docs describe the installed plugin host exactly.
+If the source at #1 differs from this skill's copy, source at #1 wins. Never silently assume current docs describe the installed plugin host exactly.

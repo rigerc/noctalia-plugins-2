@@ -6,6 +6,8 @@ author = "acme"
 license = "MIT"
 description = "Layer Demo native Luau plugin."
 icon = "puzzle"
+tags = ["utility"]
+dependencies = []
 
 [[setting]]
 key = "label"
@@ -26,4 +28,3 @@ width = 340
 height = 110
 keyboard = "none"
 click_through = true
-visible = false

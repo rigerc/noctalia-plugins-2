@@ -19,6 +19,13 @@ ENTRY_TYPES = ("widget", "shortcut", "launcher_provider", "desktop_widget", "pan
 SETTING_TYPES = {"string", "string_list", "string_map", "bool", "int", "double", "select", "file", "folder", "glyph", "color"}
 PLUGIN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$")
 VERSION_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
+# The accepted plugin_api range comes from the bundled upstream ledger.
+LEDGER_PATH = Path(__file__).resolve().parents[1] / "references/plugin-api.json"
+MAX_API = max(int(e["level"]) for e in json.loads(LEDGER_PATH.read_text(encoding="utf-8")))
+# Highest level shipped in a stable release when the ledger was copied (v5.5.0 =
+# kCurrentPluginApiVersion 53). Levels above this exist only on upstream main.
+RELEASED_MAX_API = 53
+SECRET_SETTING_TYPES = {"string", "string_list", "string_map"}
 LITERAL_GET_CONFIG_RE = re.compile(r'\bnoctalia\.getConfig\s*\(\s*["\']([^"\']+)["\']')
 REL_REQUIRE_RE = re.compile(r'\brequire\s*\(\s*["\']([^"\']+)["\']\s*\)')
 # Static Lua patterns, deliberately conservative: an indicator is not a compiler.
@@ -48,7 +55,23 @@ SCRIPT_GATES: list[tuple[int, str, str]] = [
     (39, r'\bnoctalia\.osd\.show\s*\(', 'plugin OSD'),
     (40, r'\bui\.pixelStream\s*\(', 'pixel stream'),
     (41, r'\bui\.colorPicker\s*\(', 'inline color picker'),
+    (43, r'["\'](?:primary|secondary|tertiary|error)_container\b|["\']surface_container(?:_[a-z]+)?\b|["\']outline_variant\b|["\']scrim\b',
+     'container color roles'),
+    (45, r'\bnoctalia\.umbriel\.action\s*\(', 'Umbriel action'),
+    (46, r'\bnoctalia\.setGpuMonitoring\s*\(', 'explicit GPU monitoring'),
+    (48, r'\bfunction\s+on(?:Suspend|Resume)\s*\(', 'service suspend/resume callbacks'),
+    (51, r'\bnoctalia\.mediaPlayer\s*\(|\bui\.fillLabel\s*\(|\bdesktopWidget\.setVisible\s*\(',
+     'media player / fill label / desktop widget visibility'),
+    (52, r'\b(?:translateX|translateY|scaleX|scaleY)\s*=', 'declarative compositing transforms'),
+    (53, r'\bnoctalia\.nightlight\.', 'night light'),
+    (54, r'\bnoctalia\.compositor\.(?:name|subscribe|unsubscribe)\s*\(', 'compositor event subscription'),
+    (55, r'\bui\.ring\s*\(', 'ring gauge'),
+    (56, r'\bnoctalia\.(?:openPath|revealPath)\s*\(|\bonAction\s*=', 'notification actions / open or reveal path'),
+    (58, r'\bnoctalia\.nightlight\.setTemperature\s*\(|\btemperatureOverride\b', 'night light temperature override'),
+    (59, r'\.pixel(?:Width|Height)\b', 'output pixel size'),
 ]
+# Retired role names (API 43). Hosts alias them and log a deprecation warning.
+RETIRED_ROLE_RE = re.compile(r'["\'](surface_variant|outline)(?:/[0-9.]+)?["\']')
 
 
 class Report:
@@ -85,6 +108,12 @@ def validate_setting(setting: Any, label: str, report: Report, used_keys: set[st
         report.error(f"{label}: {key}: unsupported setting type {typ!r}")
     if typ == "string_map":
         report.gate(6, f"{label} setting {key}: string_map")
+    if "secret" in setting:
+        report.gate(47, f"{label} setting {key}: secret")
+        if type(setting["secret"]) is not bool:
+            report.error(f"{label}: {key}: secret must be a boolean")
+        elif setting["secret"] and typ not in SECRET_SETTING_TYPES:
+            report.error(f"{label}: {key}: secret = true is only valid on string, string_list or string_map settings")
     for forbidden in ("label", "description"):
         if forbidden in setting:
             report.error(f"{label}: {key}: use label_key/description_key, not literal {forbidden}")
@@ -149,6 +178,22 @@ def load_manifest(path: Path, report: Report) -> dict[str, Any] | None:
         return None
 
 
+def flatten_translations(node: dict[str, Any], prefix: str = "") -> dict[str, Any]:
+    """Join nested objects with dots, as the host's plugin_i18n.cpp does.
+
+    Both `{"settings.x.label": "..."}` and `{"settings": {"x": {"label": "..."}}}` resolve
+    to the key `settings.x.label`.
+    """
+    flat: dict[str, Any] = {}
+    for key, value in node.items():
+        path = f"{prefix}.{key}" if prefix else str(key)
+        if isinstance(value, dict):
+            flat.update(flatten_translations(value, path))
+        else:
+            flat[path] = value
+    return flat
+
+
 def load_translations(plugin: Path, report: Report) -> dict[str, Any]:
     path = plugin / "translations/en.json"
     if not path.exists():
@@ -158,7 +203,7 @@ def load_translations(plugin: Path, report: Report) -> dict[str, Any]:
         if not isinstance(content, dict):
             report.error("translations/en.json must be a JSON object")
             return {}
-        return content
+        return flatten_translations(content)
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         report.error(f"Invalid translations/en.json: {exc}")
         return {}
@@ -179,8 +224,8 @@ def validate(plugin: Path) -> Report:
     if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
         report.error("version must be exactly MAJOR.MINOR.PATCH without leading zeroes or suffixes")
     api = manifest.get("plugin_api")
-    if type(api) is not int or not 3 <= api <= 42:
-        report.error("plugin_api must be an integer in snapshot-supported range 3..42")
+    if type(api) is not int or not 3 <= api <= MAX_API:
+        report.error(f"plugin_api must be an integer in the ledger's range 3..{MAX_API}")
 
     translations = load_translations(plugin, report)
     root_keys: set[str] = set()
@@ -233,6 +278,7 @@ def validate(plugin: Path) -> Report:
                 if "persistent" in ent: report.gate(11, f"{where}: persistent option")
                 if "capture_keys" in ent: report.gate(13, f"{where}: capture_keys option")
                 if "layer" in ent: report.gate(30, f"{where}: layer option")
+                if ent.get("layer") == "follow": report.gate(49, f"{where}: layer = 'follow'")
                 if ent.get("height") == "content":
                     report.gate(42, f"{where}: content-sized height")
                     if type(ent.get("max_height")) is not int or ent["max_height"] <= 0:
@@ -282,6 +328,12 @@ def validate(plugin: Path) -> Report:
         for level, regex, why in SCRIPT_GATES:
             if re.search(regex, src):
                 report.gate(level, f"{path.name}: {why}")
+        for m in RETIRED_ROLE_RE.finditer(src):
+            # `variant = "outline"` is a ui.button style, not a color role.
+            if re.search(r'\bvariant\s*=\s*$', src[src.rfind("\n", 0, m.start()) + 1:m.start()]):
+                continue
+            replacement = "surface_container" if m.group(1) == "surface_variant" else "outline_variant"
+            report.warn(f"{path.name}: color role {m.group(1)!r} is retired since API 43; use {replacement!r}")
         if re.search(r'\bui\.(?:dragSource|dropZone)\s*\(', src):
             report.gate(38 if "widget" in kinds else 5, f"{path.name}: drag and drop")
         if re.search(r'\bbarWidget\.render\s*\(', src) and re.search(r'\bbarWidget\.(?:setText|setGlyph|setImage)\s*\(', src):
@@ -315,8 +367,9 @@ def validate(plugin: Path) -> Report:
     if type(api) is int and api < min_required:
         reasons = sorted({why for level, why in report.required if level > api})
         report.error(f"plugin_api={api} too low; minimum recognizable level {min_required}; features: {'; '.join(reasons[:10])}")
-    if type(api) is int and 35 <= api <= 42:
-        report.warn(f"plugin_api={api} is listed as unreleased in the supplied source snapshot; verify the target host supports it")
+    if type(api) is int and RELEASED_MAX_API < api <= MAX_API:
+        report.warn(f"plugin_api={api} is above the latest released level ({RELEASED_MAX_API}, v5.5.0); "
+                    "it only loads on hosts built from newer upstream main")
     return report
 
 

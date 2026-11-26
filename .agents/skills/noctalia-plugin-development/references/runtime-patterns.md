@@ -25,7 +25,7 @@ Top-level code executes when the entry loads. Service `onEnable()` is **not call
 
 ## Plugin settings vs shell settings
 
-`noctalia.getConfig("interval")`: **manifest-declared** setting, entry-specific overrides apply. `noctalia.getSetting("shell.offline_mode")`: general shell config (API ≥26). `noctalia.getColor("primary")` returns `#RRGGBB` or nil (API ≥31). `noctalia.isDarkMode()` reflects active shell palette mode. `noctalia.outputs()` returns connected outputs with name/geometry/scale/focus; `noctalia.focusedOutputName()` returns focused output.
+`noctalia.getConfig("interval")`: **manifest-declared** setting, entry-specific overrides apply. `noctalia.getSetting("shell.offline_mode")`: general shell config (API ≥26). `noctalia.getColor("primary")` returns `#RRGGBB` or nil (API ≥31). `noctalia.isDarkMode()` reflects active shell palette mode. `noctalia.outputs()` returns connected outputs with name/geometry/scale/focus; `noctalia.focusedOutputName()` returns focused output. Geometry is logical; `scale` is the integer Wayland scale. On API ≥59 (unreleased) outputs also carry `pixelWidth`, `pixelHeight` and a possibly fractional `scaleFactor`. A `[[service]]` may define `onOutputsChanged()`.
 
 ## Cross-entry state (process lifetime)
 
@@ -109,17 +109,39 @@ Use `noctalia.httpStream(request, onLine, onClose)` (API ≥4) for SSE or line-b
 
 `noctalia.download(url, path, cb)` writes to a local file. Download images before passing the resulting file path to `ui.image`.
 
-## Timers, calendar, sound, idle, layers
+## Timers, calendar, sound, idle, layers, and system integrations
 
 - `noctalia.formatTime` formats with shell tokens; timezone overload and `noctalia.timeFormat`/`dateFormat` need API ≥19.
-- `noctalia.systemStats`, `noctalia.cpuCores`, `noctalia.nowMs` need API ≥12; extended network/disk details API ≥16.
+- `noctalia.systemStats`, `noctalia.cpuCores`, `noctalia.nowMs` need API ≥12; extended network/disk details API ≥16. Since API 46, `systemStats()` no longer enables GPU probes: call `noctalia.setGpuMonitoring(true)` while showing GPU stats and `false` when done (a panel's `onClose` must release it explicitly). GPU plugins need `plugin_api = 46`.
 - `noctalia.sound.load(name, path, callback)` then `.play(name)` need API ≥20. A successful enqueue does not guarantee decode success.
-- `noctalia.idle.watch(seconds, callback[, options])`/`.unwatch(id)` need API ≥35 (unreleased in snapshot). Watches release automatically on entry teardown; max 8 watches per runtime.
-- `noctalia.calendarEvents()` API ≥37 (unreleased in snapshot).
-- `noctalia.layer.show(localId)`, `.hide(localId)`, `.configure(localId, props)` API ≥36 (unreleased); the local entry id has no colon/slash. Runtime `configure` uses camelCase keys even though the manifest uses snake_case.
-- `noctalia.osd.show(icon, value, opts)` API ≥39 (unreleased).
+- `noctalia.idle.watch(seconds, callback[, options])`/`.unwatch(id)` need API ≥35. Watches release automatically on entry teardown; max 8 watches per runtime.
+- `noctalia.calendarEvents()` API ≥37.
+- `noctalia.layer.show(localId)`, `.hide(localId)`, `.configure(localId, props)` API ≥36; the local entry id has no colon/slash. Runtime `configure` uses camelCase keys even though the manifest uses snake_case.
+- `noctalia.osd.show(icon, value, opts)` API ≥39.
 - `noctalia.openColorPicker(initial, callback)` is separate from `ui.colorPicker` (API ≥41).
+- `noctalia.mediaPlayer()` (API ≥51) returns the active MPRIS player snapshot (`status`, `title`, `artists`, `positionMs`, `lengthMs`, `rate`, …) or `nil`. It is cheap, and `positionMs` is projected to the call time, so it can be polled from `onFrameTick`.
+- `noctalia.nightlight.state()`, `.setEnabled`, `.toggle`, `.setForce`, `.toggleForce`, `.watch(cb)`, `.unwatch(id)` need API ≥53. `.setTemperature(kelvin)` (1000–10000, `nil` clears) and the `temperatureOverride` field need API ≥58 (unreleased). Runtime overrides do not write `config.toml`.
+- `noctalia.umbriel.action(request, cb)` (API ≥45) sends a typed action to the Umbriel compositor socket without spawning `umbriel msg`; it returns `false` when no socket exists.
+- Notification buttons (API ≥56, unreleased): `noctalia.notify(title, body, { actions = { {id, label}, … }, onAction = "globalFnName", context = value })`, up to six actions; `onAction(id, context)` runs in the posting entry. `noctalia.openPath(path)` / `noctalia.revealPath(path)` (same level) open a file or show it in the file manager.
 - Prefer `noctalia.togglePanel("author/plugin:panel")` over launching shell IPC. `noctalia.openSettings()` opens own plugin settings and requires API ≥15.
+
+## Compositor event streams (API ≥54, unreleased)
+
+`noctalia.compositor.name()` returns `"umbriel"`, `"niri"`, `"hyprland"`, `"sway"`, `"mango"`, `"dwl"`, `"labwc"`, `"kde"` or `"unknown"`. `noctalia.compositor.subscribe(options, callback)` opens the shell's own socket to the compositor's event stream (Umbriel, niri, Hyprland only) and calls `callback(event, data)` per message; it returns `nil` elsewhere. No process is spawned, so `socat` or the compositor CLI need not be installed.
+
+```lua
+local id = noctalia.compositor.subscribe({ events = { "workspaces", "windows" } }, function(event, data)
+  if event == "reset" then
+    -- The shell dropped a lagging connection; refetch full state before trusting deltas.
+    return
+  end
+  -- Umbriel: event = message's `event` field; niri: the message's single key;
+  -- Hyprland: the part of `name>>data` before `>>`.
+end)
+if id == nil then noctalia.log("no event stream on " .. noctalia.compositor.name()) end
+```
+
+Messages pass through in each compositor's own format. Umbriel and niri start with a state snapshot; Hyprland only reports later changes, so fetch initial state separately. Umbriel requires a non-empty `options.events`; the others ignore `options`. At most four subscriptions per entry; they close on entry teardown. On v5.5.0 hosts keep using `runStream` (for example `socat` on Hyprland's `.socket2.sock`).
 
 ## Module discipline
 
@@ -127,4 +149,4 @@ Use `require("./lib/module.luau")` only at API ≥22. Modules are file-relative,
 
 ## Reliability and safety review
 
-Confirm: HTTP/network requests rate-limited; no secrets in logs/process argv; no unchecked JSON type casts; no shell injection; no writes to plugin source; async errors handled; generation guards for stale callbacks; cleanup is idempotent; compositor features/output selection accounted for; offline mode degrades safely. Consider backward compatibility of any newly used API; avoid opting into unreleased API without an explicit target host that supports it.
+Confirm: HTTP/network requests rate-limited; no secrets in logs/process argv; no unchecked JSON type casts; no shell injection; no writes to plugin source; async errors handled; generation guards for stale callbacks; cleanup is idempotent; compositor features/output selection accounted for; offline mode degrades safely. Consider backward compatibility of any newly used API; avoid opting into unreleased API (above 53) without an explicit target host that supports it.
