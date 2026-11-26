@@ -21,18 +21,6 @@ description = "A reference plugin demonstrating every supported entry type and c
 plugin_api = 36
 tags = ["demo"]
 
-[[plugin]]
-id = "rigerc/t3"
-name = "T3 Monitor"
-version = "0.2.0"
-updated_at = 1793137344
-added_at = 1792879343
-author = "rigerc"
-license = "MIT"
-icon = "code"
-description = "Monitor local T3 Code threads and subagents without controlling agents."
-plugin_api = 24
-tags = ["development", "productivity", "bar"]
 
 [[plugin]]
 id = "rigerc/bindpeek"
