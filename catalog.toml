@@ -52,3 +52,16 @@ plugin_api = 36
 version = "0.1.0"
 updated_at = 1794338589
 rev = "e1a30f7cfe64765053668e915fe8e33519c3ac21"
+
+[[plugin]]
+id = "local/scrolling-strip"
+name = "Scrolling Strip"
+version = "0.9.1"
+updated_at = 1795731917
+added_at = 1795731917
+author = "local"
+license = "MIT"
+icon = "minus"
+description = "Animated window strip with click focus, hover tooltips, a window-list panel, and urgent/floating/fullscreen markers."
+plugin_api = 28
+tags = ["bar", "panel", "service", "utility"]
