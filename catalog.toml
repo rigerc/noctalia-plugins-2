@@ -21,7 +21,6 @@ description = "A reference plugin demonstrating every supported entry type and c
 plugin_api = 36
 tags = ["demo"]
 
-
 [[plugin]]
 id = "rigerc/bindpeek"
 name = "Bindpeek"
