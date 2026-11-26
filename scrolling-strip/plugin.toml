@@ -1,0 +1,548 @@
+# Scrolling Strip — Noctalia v5 plugin: one-line window indicator.
+#
+# A bar widget showing one segment per window on the focused workspace,
+# the active window long and highlighted. Click a segment to focus it,
+# scroll to cycle focus. Service-first: service.luau owns the compositor
+# snapshot (event stream + poll fallback) and publishes it over
+# noctalia.state; widget.luau only renders.
+
+id = "local/scrolling-strip"
+name = "Scrolling Strip"
+version = "0.9.1"
+plugin_api = 28
+author = "local"
+license = "MIT"
+dependencies = []
+icon = "minus"
+description = "Animated window strip with click focus, hover tooltips, a window-list panel, and urgent/floating/fullscreen markers."
+tags = ["bar", "panel", "service", "utility"]
+
+[[setting]]
+key = "enable_workspaces"
+type = "bool"
+label_key = "settings.enable_workspaces.label"
+description_key = "settings.enable_workspaces.description"
+default = true
+
+[[setting]]
+key = "max_window_dots"
+type = "int"
+label_key = "settings.max_window_dots.label"
+description_key = "settings.max_window_dots.description"
+default = 8
+min = 2
+max = 12
+
+[[setting]]
+key = "poll_interval_ms"
+type = "int"
+label_key = "settings.poll_interval_ms.label"
+description_key = "settings.poll_interval_ms.description"
+default = 500
+min = 250
+max = 5000
+advanced = true
+
+[[setting]]
+key = "segment_style"
+type = "select"
+label_key = "settings.segment_style.label"
+description_key = "settings.segment_style.description"
+default = "pill"
+options = [
+  { value = "pill", label_key = "settings.segment_style.options.pill" },
+  { value = "rounded", label_key = "settings.segment_style.options.rounded" },
+  { value = "square", label_key = "settings.segment_style.options.square" },
+]
+
+[[setting]]
+key = "inactive_length"
+type = "int"
+label_key = "settings.inactive_length.label"
+description_key = "settings.inactive_length.description"
+default = 8
+min = 4
+max = 32
+
+[[setting]]
+key = "active_length"
+type = "int"
+label_key = "settings.active_length.label"
+description_key = "settings.active_length.description"
+default = 24
+min = 8
+max = 64
+
+[[setting]]
+key = "segment_thickness"
+type = "int"
+label_key = "settings.segment_thickness.label"
+description_key = "settings.segment_thickness.description"
+default = 4
+min = 2
+max = 16
+
+[[setting]]
+key = "segment_gap"
+type = "int"
+label_key = "settings.segment_gap.label"
+description_key = "settings.segment_gap.description"
+default = 4
+min = 0
+max = 16
+
+[[setting]]
+key = "show_overflow"
+type = "bool"
+label_key = "settings.show_overflow.label"
+description_key = "settings.show_overflow.description"
+default = true
+
+[[setting]]
+key = "color_mode"
+type = "select"
+label_key = "settings.color_mode.label"
+description_key = "settings.color_mode.description"
+default = "theme"
+options = [
+  { value = "theme", label_key = "settings.color_mode.options.theme" },
+  { value = "custom", label_key = "settings.color_mode.options.custom" },
+]
+
+[[setting]]
+key = "active_color"
+type = "color"
+label_key = "settings.active_color.label"
+description_key = "settings.active_color.description"
+default = "#89B4FA"
+visible_when = { key = "color_mode", values = ["custom"] }
+
+[[setting]]
+key = "inactive_color"
+type = "color"
+label_key = "settings.inactive_color.label"
+description_key = "settings.inactive_color.description"
+default = "#6C7086"
+visible_when = { key = "color_mode", values = ["custom"] }
+
+[[setting]]
+key = "overflow_color"
+type = "color"
+label_key = "settings.overflow_color.label"
+description_key = "settings.overflow_color.description"
+default = "#A6ADC8"
+visible_when = { key = "color_mode", values = ["custom"] }
+
+[[setting]]
+key = "background_style"
+type = "select"
+label_key = "settings.background_style.label"
+description_key = "settings.background_style.description"
+default = "transparent"
+options = [
+  { value = "transparent", label_key = "settings.background_style.options.transparent" },
+  { value = "subtle", label_key = "settings.background_style.options.subtle" },
+  { value = "custom", label_key = "settings.background_style.options.custom" },
+]
+
+[[setting]]
+key = "background_color"
+type = "color"
+label_key = "settings.background_color.label"
+description_key = "settings.background_color.description"
+default = "#313244"
+visible_when = { key = "background_style", values = ["custom"] }
+
+[[setting]]
+key = "animations_enabled"
+type = "bool"
+label_key = "settings.animations_enabled.label"
+description_key = "settings.animations_enabled.description"
+default = true
+
+[[setting]]
+key = "animation_style"
+type = "select"
+label_key = "settings.animation_style.label"
+description_key = "settings.animation_style.description"
+default = "resize"
+options = [
+  { value = "resize", label_key = "settings.animation_style.options.resize" },
+  { value = "fade", label_key = "settings.animation_style.options.fade" },
+  { value = "both", label_key = "settings.animation_style.options.both" },
+]
+visible_when = { key = "animations_enabled", values = ["true"] }
+
+[[setting]]
+key = "animation_duration_ms"
+type = "int"
+label_key = "settings.animation_duration_ms.label"
+description_key = "settings.animation_duration_ms.description"
+default = 180
+min = 60
+max = 800
+step = 20
+visible_when = { key = "animations_enabled", values = ["true"] }
+
+[[setting]]
+key = "animation_easing"
+type = "select"
+label_key = "settings.animation_easing.label"
+description_key = "settings.animation_easing.description"
+default = "ease_out"
+options = [
+  { value = "linear", label_key = "settings.animation_easing.options.linear" },
+  { value = "ease_out", label_key = "settings.animation_easing.options.ease_out" },
+  { value = "ease_in", label_key = "settings.animation_easing.options.ease_in" },
+  { value = "ease_in_out", label_key = "settings.animation_easing.options.ease_in_out" },
+  { value = "back_out", label_key = "settings.animation_easing.options.back_out" },
+]
+visible_when = { key = "animations_enabled", values = ["true"] }
+
+[[setting]]
+key = "strip_alignment"
+type = "select"
+label_key = "settings.strip_alignment.label"
+description_key = "settings.strip_alignment.description"
+default = "middle"
+options = [
+  { value = "top", label_key = "settings.strip_alignment.options.top" },
+  { value = "middle", label_key = "settings.strip_alignment.options.middle" },
+  { value = "bottom", label_key = "settings.strip_alignment.options.bottom" },
+]
+
+[[setting]]
+key = "strip_align_offset"
+type = "int"
+label_key = "settings.strip_align_offset.label"
+description_key = "settings.strip_align_offset.description"
+default = 8
+min = 0
+max = 32
+visible_when = { key = "strip_alignment", values = ["top", "bottom"] }
+
+[[setting]]
+key = "show_focused_title"
+type = "bool"
+label_key = "settings.show_focused_title.label"
+description_key = "settings.show_focused_title.description"
+default = false
+
+[[setting]]
+key = "focused_title_position"
+type = "select"
+label_key = "settings.focused_title_position.label"
+description_key = "settings.focused_title_position.description"
+default = "left"
+options = [
+  { value = "left", label_key = "settings.focused_title_position.options.left" },
+  { value = "right", label_key = "settings.focused_title_position.options.right" },
+]
+visible_when = { key = "show_focused_title", values = ["true"] }
+
+[[setting]]
+key = "focused_title_max_width"
+type = "int"
+label_key = "settings.focused_title_max_width.label"
+description_key = "settings.focused_title_max_width.description"
+default = 160
+min = 40
+max = 600
+visible_when = { key = "show_focused_title", values = ["true"] }
+
+[[setting]]
+key = "focused_title_font_size"
+type = "int"
+label_key = "settings.focused_title_font_size.label"
+description_key = "settings.focused_title_font_size.description"
+default = 11
+min = 8
+max = 24
+visible_when = { key = "show_focused_title", values = ["true"] }
+
+[[setting]]
+key = "focused_title_bold"
+type = "bool"
+label_key = "settings.focused_title_bold.label"
+description_key = "settings.focused_title_bold.description"
+default = false
+visible_when = { key = "show_focused_title", values = ["true"] }
+
+[[setting]]
+key = "focused_title_color_mode"
+type = "select"
+label_key = "settings.focused_title_color_mode.label"
+description_key = "settings.focused_title_color_mode.description"
+default = "theme"
+options = [
+  { value = "theme", label_key = "settings.focused_title_color_mode.options.theme" },
+  { value = "custom", label_key = "settings.focused_title_color_mode.options.custom" },
+]
+visible_when = { key = "show_focused_title", values = ["true"] }
+
+[[setting]]
+key = "focused_title_color"
+type = "color"
+label_key = "settings.focused_title_color.label"
+description_key = "settings.focused_title_color.description"
+default = "#CDD6F4"
+visible_when = { key = "focused_title_color_mode", values = ["custom"] }
+
+[[setting]]
+key = "highlight_hovered_window"
+type = "bool"
+label_key = "settings.highlight_hovered_window.label"
+description_key = "settings.highlight_hovered_window.description"
+default = true
+
+[[setting]]
+key = "preview_hovered_title"
+type = "bool"
+label_key = "settings.preview_hovered_title.label"
+description_key = "settings.preview_hovered_title.description"
+default = false
+visible_when = { key = "show_focused_title", values = ["true"] }
+
+[[setting]]
+key = "strip_scale"
+type = "double"
+label_key = "settings.strip_scale.label"
+description_key = "settings.strip_scale.description"
+default = 1.0
+min = 0.5
+max = 2.0
+step = 0.05
+
+[[setting]]
+key = "focused_title_scale"
+type = "double"
+label_key = "settings.focused_title_scale.label"
+description_key = "settings.focused_title_scale.description"
+default = 1.0
+min = 0.5
+max = 2.0
+step = 0.05
+visible_when = { key = "show_focused_title", values = ["true"] }
+
+[[setting]]
+key = "show_focused_icon"
+type = "bool"
+label_key = "settings.show_focused_icon.label"
+description_key = "settings.show_focused_icon.description"
+default = false
+visible_when = { key = "show_focused_title", values = ["true"] }
+
+[[setting]]
+key = "focused_icon_position"
+type = "select"
+label_key = "settings.focused_icon_position.label"
+description_key = "settings.focused_icon_position.description"
+default = "left"
+options = [
+  { value = "left", label_key = "settings.focused_icon_position.options.left" },
+  { value = "right", label_key = "settings.focused_icon_position.options.right" },
+]
+visible_when = { key = "show_focused_icon", values = ["true"] }
+
+[[setting]]
+key = "focused_icon_size"
+type = "int"
+label_key = "settings.focused_icon_size.label"
+description_key = "settings.focused_icon_size.description"
+default = 14
+min = 8
+max = 32
+visible_when = { key = "show_focused_icon", values = ["true"] }
+
+[[setting]]
+key = "scroll_direction_inverted"
+type = "bool"
+label_key = "settings.scroll_direction_inverted.label"
+description_key = "settings.scroll_direction_inverted.description"
+default = false
+
+[[setting]]
+key = "show_segment_tooltips"
+type = "bool"
+label_key = "settings.show_segment_tooltips.label"
+description_key = "settings.show_segment_tooltips.description"
+default = true
+
+[[setting]]
+key = "tooltip_format"
+type = "select"
+label_key = "settings.tooltip_format.label"
+description_key = "settings.tooltip_format.description"
+default = "title"
+options = [
+  { value = "title",     label_key = "settings.tooltip_format.options.title" },
+  { value = "app_title", label_key = "settings.tooltip_format.options.app_title" },
+  { value = "title_app", label_key = "settings.tooltip_format.options.title_app" },
+]
+visible_when = { key = "show_segment_tooltips", values = ["true"] }
+
+[[setting]]
+key = "show_urgent"
+type = "bool"
+label_key = "settings.show_urgent.label"
+description_key = "settings.show_urgent.description"
+default = true
+
+[[setting]]
+key = "urgent_blink"
+type = "bool"
+label_key = "settings.urgent_blink.label"
+description_key = "settings.urgent_blink.description"
+default = true
+visible_when = { key = "show_urgent", values = ["true"] }
+
+[[setting]]
+key = "urgent_color"
+type = "color"
+label_key = "settings.urgent_color.label"
+description_key = "settings.urgent_color.description"
+default = "#F38BA8"
+visible_when = { key = "color_mode", values = ["custom"] }
+
+[[setting]]
+key = "mark_floating"
+type = "select"
+label_key = "settings.mark_floating.label"
+description_key = "settings.mark_floating.description"
+default = "none"
+options = [
+  { value = "none",   label_key = "settings.mark_floating.options.none" },
+  { value = "border", label_key = "settings.mark_floating.options.border" },
+  { value = "dim",    label_key = "settings.mark_floating.options.dim" },
+]
+
+# ── Softness / glow (v0.9) ────────────────────────────────────────────────
+
+[[setting]]
+key = "active_softness"
+type = "int"
+label_key = "settings.active_softness.label"
+description_key = "settings.active_softness.description"
+default = 0
+min = 0
+max = 8
+
+[[setting]]
+key = "active_glow_color"
+type = "color"
+label_key = "settings.active_glow_color.label"
+description_key = "settings.active_glow_color.description"
+default = "#89B4FA80"
+visible_when = { key = "active_softness", values = ["1", "2", "3", "4", "5", "6", "7", "8"] }
+
+# ── Hover-grow (v0.9) ─────────────────────────────────────────────────────
+
+[[setting]]
+key = "hover_grow_px"
+type = "int"
+label_key = "settings.hover_grow_px.label"
+description_key = "settings.hover_grow_px.description"
+default = 2
+min = 0
+max = 6
+
+# ── Segment content mode (v0.9) ────────────────────────────────────────────
+
+[[setting]]
+key = "segment_content"
+type = "select"
+label_key = "settings.segment_content.label"
+description_key = "settings.segment_content.description"
+default = "bar"
+options = [
+  { value = "bar",      label_key = "settings.segment_content.options.bar" },
+  { value = "icon",     label_key = "settings.segment_content.options.icon" },
+  { value = "icon_bar", label_key = "settings.segment_content.options.icon_bar" },
+]
+
+[[setting]]
+key = "segment_icon_size"
+type = "int"
+label_key = "settings.segment_icon_size.label"
+description_key = "settings.segment_icon_size.description"
+default = 14
+min = 8
+max = 32
+visible_when = { key = "segment_content", values = ["icon", "icon_bar"] }
+
+# ── Marquee title (v0.9) ──────────────────────────────────────────────────
+
+[[setting]]
+key = "title_overflow"
+type = "select"
+label_key = "settings.title_overflow.label"
+description_key = "settings.title_overflow.description"
+default = "truncate"
+options = [
+  { value = "truncate", label_key = "settings.title_overflow.options.truncate" },
+  { value = "marquee",  label_key = "settings.title_overflow.options.marquee" },
+]
+visible_when = { key = "show_focused_title", values = ["true"] }
+
+[[setting]]
+key = "marquee_speed_cps"
+type = "int"
+label_key = "settings.marquee_speed_cps.label"
+description_key = "settings.marquee_speed_cps.description"
+default = 6
+min = 4
+max = 12
+visible_when = { key = "title_overflow", values = ["marquee"] }
+
+# ── Entrance / exit animation (v0.9) ──────────────────────────────────────
+
+[[setting]]
+key = "animate_add_remove"
+type = "bool"
+label_key = "settings.animate_add_remove.label"
+description_key = "settings.animate_add_remove.description"
+default = true
+visible_when = { key = "animations_enabled", values = ["true"] }
+
+# ── Stagger indicator (v0.9) ──────────────────────────────────────────────
+
+[[setting]]
+key = "animation_stagger_ms"
+type = "int"
+label_key = "settings.animation_stagger_ms.label"
+description_key = "settings.animation_stagger_ms.description"
+default = 0
+min = 0
+max = 40
+step = 5
+advanced = true
+visible_when = { key = "animations_enabled", values = ["true"] }
+
+# Background service: tracks compositor windows (Hyprland via hyprctl +
+# socket stream, Niri via niri msg event-stream) and publishes the
+# `strip_windows` snapshot plus carries out `strip_focus_request`s.
+[[service]]
+id = "service"
+entry = "service.luau"
+
+# The line itself: bar widget, one control tall. The capsule hides when
+# there is nothing to show.
+[[widget]]
+id = "strip"
+entry = "widget.luau"
+
+  [widget.actions]
+  right = "panel-toggle local/scrolling-strip:menu"
+
+# Noctalia exposes native context menus inside panels only. This panel
+# doubles as the right-click menu and the window-list switcher.
+# keyboard_focus = "on_demand" so arrow keys / Enter work for the list.
+[[panel]]
+id = "menu"
+entry = "menu.luau"
+width = 420
+height = 600
+placement = "attached"
+position = "auto"
+open_near_click = true
+keyboard_focus = "on_demand"

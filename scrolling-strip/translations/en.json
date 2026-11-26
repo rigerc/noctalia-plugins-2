@@ -1,0 +1,293 @@
+{
+  "settings": {
+    "enable_workspaces": {
+      "label": "Enable window tracking",
+      "description": "When off, window tracking stops and the strip hides completely."
+    },
+    "max_window_dots": {
+      "label": "Max segments",
+      "description": "Maximum number of windows shown as individual segments. Extra windows are shown as a +N counter."
+    },
+    "poll_interval_ms": {
+      "label": "Poll interval (ms)",
+      "description": "How often to re-check the window list as a fallback. Live events arrive instantly from the compositor; this covers any gaps."
+    },
+    "segment_style": {
+      "label": "Segment shape",
+      "description": "Corner style for all window segments.",
+      "options": {
+        "pill": "Pill",
+        "rounded": "Rounded",
+        "square": "Square"
+      }
+    },
+    "inactive_length": {
+      "label": "Inactive segment length",
+      "description": "Width of each inactive (unfocused) window segment in pixels."
+    },
+    "active_length": {
+      "label": "Active segment length",
+      "description": "Width of the focused window's segment in pixels. Larger values make the active window stand out more."
+    },
+    "segment_thickness": {
+      "label": "Segment thickness",
+      "description": "Height of every segment in pixels."
+    },
+    "segment_gap": {
+      "label": "Segment gap",
+      "description": "Space between adjacent segments in pixels."
+    },
+    "show_overflow": {
+      "label": "Show overflow counts",
+      "description": "Show a +N count when there are more windows than available segments."
+    },
+    "color_mode": {
+      "label": "Segment colors",
+      "description": "Follow the active Noctalia palette or use custom colors for all segments.",
+      "options": {
+        "theme": "Theme",
+        "custom": "Custom"
+      }
+    },
+    "active_color": {
+      "label": "Active color",
+      "description": "Custom color for the focused window segment."
+    },
+    "inactive_color": {
+      "label": "Inactive color",
+      "description": "Custom color for unfocused window segments."
+    },
+    "overflow_color": {
+      "label": "Overflow text color",
+      "description": "Color of the +N overflow counter."
+    },
+    "background_style": {
+      "label": "Background",
+      "description": "Background style for the area behind the strip.",
+      "options": {
+        "transparent": "Transparent",
+        "subtle": "Subtle theme color",
+        "custom": "Custom color"
+      }
+    },
+    "background_color": {
+      "label": "Background color",
+      "description": "Custom strip background color."
+    },
+    "animations_enabled": {
+      "label": "Enable animations",
+      "description": "Animate segment size changes when focus moves, and crossfade the title when it changes."
+    },
+    "animation_duration_ms": {
+      "label": "Animation duration (ms)",
+      "description": "Duration of focus transitions and title crossfades. Also controls add/remove animations."
+    },
+    "animation_easing": {
+      "label": "Animation easing",
+      "description": "Motion curve used for focus transitions.",
+      "options": {
+        "linear": "Linear",
+        "ease_out": "Ease out",
+        "ease_in": "Ease in",
+        "ease_in_out": "Ease in and out",
+        "back_out": "Back out (overshoot)"
+      }
+    },
+    "animation_style": {
+      "label": "Transition style",
+      "description": "How focus changes look: segments resize, fade in opacity, or both at once.",
+      "options": {
+        "resize": "Resize",
+        "fade": "Fade",
+        "both": "Both"
+      }
+    },
+    "strip_alignment": {
+      "label": "Strip alignment",
+      "description": "Vertical position of the strip within the bar. Use the offset below to fine-tune.",
+      "options": {
+        "top": "Top",
+        "middle": "Middle",
+        "bottom": "Bottom"
+      }
+    },
+    "strip_align_offset": {
+      "label": "Alignment offset",
+      "description": "Distance from the top or bottom edge when top/bottom alignment is selected. Has no effect when the title is visible — it fills this space automatically."
+    },
+    "show_focused_title": {
+      "label": "Show focused window title",
+      "description": "Display the focused window name beside the strip."
+    },
+    "focused_title_position": {
+      "label": "Title position",
+      "description": "Whether the title appears to the left or right of the strip. On vertical bars, left means above and right means below.",
+      "options": {
+        "left": "Left / top",
+        "right": "Right / bottom"
+      }
+    },
+    "focused_title_max_width": {
+      "label": "Title max width",
+      "description": "Width reserved for the title area in pixels. Long titles truncate or scroll to fit; the strip never shifts."
+    },
+    "focused_title_font_size": {
+      "label": "Title font size",
+      "description": "Font size of the focused window name."
+    },
+    "focused_title_bold": {
+      "label": "Bold title",
+      "description": "Render the focused window name in bold."
+    },
+    "focused_title_color_mode": {
+      "label": "Title color",
+      "description": "Follow the active Noctalia palette or use a custom color for the title.",
+      "options": {
+        "theme": "Theme",
+        "custom": "Custom"
+      }
+    },
+    "focused_title_color": {
+      "label": "Custom title color",
+      "description": "Custom color for the focused window name."
+    },
+    "highlight_hovered_window": {
+      "label": "Highlight hovered segment",
+      "description": "Tint an unfocused segment with the active color at reduced opacity when you hover over it."
+    },
+    "preview_hovered_title": {
+      "label": "Preview hovered title",
+      "description": "Temporarily show the hovered window's name in the title area. Moving away restores the focused title."
+    },
+    "strip_scale": {
+      "label": "Strip scale",
+      "description": "Uniformly scale the entire strip — lengths, thickness, gaps, and padding together. Individual size settings remain as base values."
+    },
+    "focused_title_scale": {
+      "label": "Title scale",
+      "description": "Scale the title text and icon size together, without affecting the strip or its reserved slot width."
+    },
+    "show_focused_icon": {
+      "label": "Show title icon",
+      "description": "Show the focused app's icon next to the window title."
+    },
+    "focused_icon_position": {
+      "label": "Icon position",
+      "description": "Place the icon to the left or right of the title text.",
+      "options": {
+        "left": "Left",
+        "right": "Right"
+      }
+    },
+    "focused_icon_size": {
+      "label": "Icon size",
+      "description": "Size of the app icon next to the title, before title scale is applied."
+    },
+    "scroll_direction_inverted": {
+      "label": "Invert scroll direction",
+      "description": "Swap the scroll direction for cycling focus. Enable if your scroll wheel moves focus the wrong way."
+    },
+    "show_segment_tooltips": {
+      "label": "Segment tooltips",
+      "description": "Show the hovered window's title (and optionally app name) as a tooltip."
+    },
+    "tooltip_format": {
+      "label": "Tooltip format",
+      "description": "What to show in the hover tooltip.",
+      "options": {
+        "title": "Title only",
+        "app_title": "App — Title",
+        "title_app": "Title (App)"
+      }
+    },
+    "show_urgent": {
+      "label": "Highlight urgent windows",
+      "description": "Highlight windows requesting your attention with a distinct color."
+    },
+    "urgent_blink": {
+      "label": "Blink urgent segments",
+      "description": "Animate urgent segments with a slow blink to draw attention."
+    },
+    "urgent_color": {
+      "label": "Urgent color",
+      "description": "Color for urgent window segments. Only visible when segment colors are set to Custom."
+    },
+    "mark_floating": {
+      "label": "Mark floating windows",
+      "description": "How to visually distinguish floating (non-tiled) windows on the strip.",
+      "options": {
+        "none": "None",
+        "border": "Border outline",
+        "dim": "Dimmed opacity"
+      }
+    },
+    "active_softness": {
+      "label": "Active segment glow",
+      "description": "Add a soft glow behind the focused segment. 0 disables it; higher values increase the spread."
+    },
+    "active_glow_color": {
+      "label": "Glow color",
+      "description": "Color of the glow behind the focused segment. Visible only when Active segment glow is greater than 0."
+    },
+    "hover_grow_px": {
+      "label": "Hover grow (px)",
+      "description": "How many pixels an unfocused segment grows when hovered. Set to 0 to disable."
+    },
+    "segment_content": {
+      "label": "Segment content",
+      "description": "What to render inside each segment: a classic bar, an app icon, or an icon above a bar.",
+      "options": {
+        "bar": "Bar",
+        "icon": "Icon only",
+        "icon_bar": "Icon + bar"
+      }
+    },
+    "segment_icon_size": {
+      "label": "Segment icon size",
+      "description": "Size of app icons inside segments, before strip scale is applied."
+    },
+    "title_overflow": {
+      "label": "Title overflow",
+      "description": "How to handle a focused title that is wider than the reserved slot.",
+      "options": {
+        "truncate": "Truncate",
+        "marquee": "Marquee (scroll)"
+      }
+    },
+    "marquee_speed_cps": {
+      "label": "Marquee speed (chars/s)",
+      "description": "How fast the title scrolls in marquee mode. Pauses briefly at each end before reversing."
+    },
+    "animate_add_remove": {
+      "label": "Animate window open/close",
+      "description": "New segments expand and fade in; closed segments collapse and fade out."
+    },
+    "animation_stagger_ms": {
+      "label": "Transition stagger (ms)",
+      "description": "Delay per segment based on distance from the newly focused one, creating a cascade effect. 0 = all segments animate in sync."
+    }
+  },
+  "menu": {
+    "title": "Scrolling Strip",
+    "window_count": {
+      "one": "{count} window on the active workspace",
+      "other": "{count} windows on the active workspace"
+    },
+    "filter_placeholder": "Filter windows…",
+    "no_windows": "No windows on this workspace.",
+    "no_match": "No windows match the filter.",
+    "open_settings": "Settings…",
+    "refresh": "Refresh",
+    "ctx": {
+      "focus": "Focus",
+      "close": "Close",
+      "copy_title": "Copy title"
+    },
+    "badge": {
+      "urgent": "Urgent",
+      "floating": "Floating",
+      "fullscreen": "Fullscreen",
+      "pinned": "Pinned"
+    }
+  }
+}
