@@ -7,11 +7,15 @@ on:
     paths:
       - "*/**"
       - ".github/workflows/validate-plugins.py"
+      - ".github/workflows/test_validate_plugins.py"
+      - ".github/workflows/validator-requirements.txt"
       - ".github/workflows/validate-plugins.yml"
   pull_request:
     paths:
       - "*/**"
       - ".github/workflows/validate-plugins.py"
+      - ".github/workflows/test_validate_plugins.py"
+      - ".github/workflows/validator-requirements.txt"
       - ".github/workflows/validate-plugins.yml"
   workflow_dispatch:
 
@@ -29,8 +33,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: .github/workflows/validator-requirements.txt
+
+      - name: Install validator dependencies
+        run: python3 -m pip install -r .github/workflows/validator-requirements.txt
+
       - name: Validate plugin manifests
-        run: python3 .github/workflows/validate-plugins.py
+        run: python3 .github/workflows/validate-plugins.py --profile community
 
       - name: Run validator tests
         run: python3 -m unittest discover -s .github/workflows -p 'test_validate_plugins.py'

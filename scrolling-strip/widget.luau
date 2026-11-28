@@ -691,7 +691,7 @@ local function containerProps()
 	if backgroundStyle ~= "transparent" then
 		props.padding = effBgPadding
 		props.radius = math.max(effBgPadding, effThickness)
-		props.fill = backgroundStyle == "custom" and backgroundColor or "surface_variant/0.45"
+		props.fill = backgroundStyle == "custom" and backgroundColor or "surface/0.45"
 	end
 	return props
 end

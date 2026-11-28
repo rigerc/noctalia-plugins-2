@@ -47,10 +47,11 @@ Do not register both sources with the same name at once; `source list` and `sour
 
 Edit `example/*.luau` to hot-reload plugin scripts. Changes to `plugin.toml` require a config reload. The editor API reference is `noctalia.d.luau` (see `.vscode/settings.json`).
 
-Validate the source with:
+With a Python virtual environment active, install the validator dependency and run the community checks:
 
 ```sh
-python3 .github/workflows/validate-plugins.py
+python3 -m pip install -r .github/workflows/validator-requirements.txt
+python3 .github/workflows/validate-plugins.py --profile community
 python3 -m unittest discover -s .github/workflows -p 'test_validate_plugins.py'
 ```
 
