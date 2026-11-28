@@ -1,0 +1,159 @@
+{
+  "title": "Transmission",
+  "phase": {
+    "setup": "Setup required",
+    "connecting": "Connecting",
+    "online": "Connected",
+    "offline": "Disconnected",
+    "connecting_server": "Connecting · {server}",
+    "online_server": "Connected · {server}",
+    "offline_server": "Disconnected · {server}"
+  },
+  "settings": {
+    "rpc_url": {
+      "label": "Transmission RPC URL",
+      "description": "Full HTTP or HTTPS URL, including the RPC path. Example: http://127.0.0.1:9091/transmission/rpc"
+    },
+    "username": {
+      "label": "Username",
+      "description": "Optional HTTP Basic Authentication username."
+    },
+    "password": {
+      "label": "Password",
+      "description": "Optional HTTP Basic Authentication password."
+    },
+    "refresh_interval_seconds": {
+      "label": "Torrent refresh interval (seconds)",
+      "description": "How often to refresh the torrent list while the panel is open."
+    },
+    "refresh_on_open": {
+      "label": "Refresh when panel opens",
+      "description": "Request a fresh torrent list each time the Transmission panel is opened."
+    },
+    "debug": {
+      "label": "Debug logging",
+      "description": "Write verbose [transmission:*] diagnostic lines to the Noctalia log. Log lines never include credentials or magnet links."
+    }
+  },
+  "rates": {
+    "format": "{value} {unit}",
+    "bytes": "B/s",
+    "kib": "KiB/s",
+    "mib": "MiB/s",
+    "gib": "GiB/s",
+    "tib": "TiB/s",
+    "download": "Download",
+    "upload": "Upload",
+    "down": "↓ {rate}",
+    "up": "↑ {rate}",
+    "active": "{count} active"
+  },
+  "tooltip": {
+    "server": "Server",
+    "version": "Version",
+    "torrents": "Torrents",
+    "action": "Action",
+    "open_queue": "Click to open queue"
+  },
+  "actions": {
+    "add": "Add magnet",
+    "add_torrent": "Add torrent",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "settings": "Settings",
+    "close": "Close",
+    "cancel": "Cancel",
+    "clear": "Clear filters",
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "pause": "Pause",
+    "resume": "Resume",
+    "remove": "Remove",
+    "remove_torrent": "Remove torrent"
+  },
+  "filter": {
+    "search": "Search torrents",
+    "all": "All statuses",
+    "downloading": "Downloading",
+    "seeding": "Seeding",
+    "queued": "Queued",
+    "paused": "Paused",
+    "checking": "Checking",
+    "errors": "Errors"
+  },
+  "sort": {
+    "activity": "Sort by activity",
+    "name": "Sort by name",
+    "progress": "Sort by progress"
+  },
+  "status": {
+    "paused": "Paused",
+    "queued_check": "Queued to check",
+    "checking": "Checking",
+    "queued_download": "Queued to download",
+    "downloading": "Downloading",
+    "queued_seed": "Queued to seed",
+    "seeding": "Seeding",
+    "unknown": "Unknown status"
+  },
+  "panel": {
+    "setup": "Connect to Transmission",
+    "example": "Example: http://127.0.0.1:9091/transmission/rpc",
+    "loading": "Loading torrents…",
+    "empty": "No torrents on this server",
+    "no_matches": "No torrents match these filters",
+    "cached": "Connection lost · Showing the last successful refresh",
+    "version": "{connection} · Transmission {version}",
+    "row_status": "{status} · {percent}% · {eta}",
+    "eta": "ETA {duration}",
+    "eta_unknown": "ETA unavailable",
+    "seconds": "{seconds}s",
+    "minutes": "{minutes}m {seconds}s",
+    "hours": "{hours}h {minutes}m",
+    "days": "{days}d {hours}h",
+    "torrent_error": "Torrent error",
+    "count": "Showing {visible} of {total}",
+    "count_filtered": "Showing {visible} of {matches} matches · {total} torrents",
+    "offline_reason": "{connection} · {reason}",
+    "updated_now": "Updated just now",
+    "updated": "Updated {age} ago",
+    "magnet_placeholder": "magnet:?xt=urn:btih:…",
+    "confirm_remove": "Remove this torrent?",
+    "keep_files": "Downloaded files will be kept."
+  },
+  "command": {
+    "pending": "Sending request…",
+    "add": "Adding magnet…",
+    "checking": "Checking server state…",
+    "succeeded": "Transmission accepted the request.",
+    "paused": "Torrent paused.",
+    "resumed": "Torrent resumed.",
+    "removed": "Torrent removed. Downloaded files were kept.",
+    "added": "Torrent added.",
+    "duplicate": "This torrent is already on the server.",
+    "failed": "Transmission could not complete the request.",
+    "unknown": "The result is unknown. Review the queue before trying again.",
+    "observed_pause": "The refreshed queue shows the torrent paused.",
+    "observed_resume": "The refreshed queue shows the torrent active or queued.",
+    "observed_remove": "The torrent is absent from the refreshed queue.",
+    "observed_add": "The torrent is present in the refreshed queue."
+  },
+  "errors": {
+    "transport": "Could not reach the Transmission server. Check the connection and try again.",
+    "start_failed": "Noctalia could not start the request. Retry the connection.",
+    "credentials": "Authentication failed. Check your username and password in Settings.",
+    "access": "The server or proxy denied RPC access. Check the RPC host and IP allowlists.",
+    "path": "The RPC path was unavailable. Check the full RPC URL in Settings.",
+    "redirect": "The RPC URL redirected. Enter the final RPC URL in Settings.",
+    "handshake": "The session handshake failed. If using a proxy, preserve Transmission’s HTTP 409 response body.",
+    "protocol": "The server returned an unexpected RPC response. Check the endpoint and Transmission version.",
+    "rpc": "Transmission rejected the request.",
+    "transient": "The Transmission server is temporarily unavailable.",
+    "unsupported": "This Transmission server is too old. Version 4.0 (RPC 17) or newer is required.",
+    "invalid_input": "Enter a valid magnet link.",
+    "busy": "Transmission is handling another request.",
+    "stale": "Refresh the queue before changing torrents.",
+    "offline": "Noctalia is in offline mode.",
+    "invalid_url": "Enter a full HTTP or HTTPS RPC URL in Settings."
+  }
+}

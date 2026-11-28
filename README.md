@@ -6,11 +6,11 @@ Custom Noctalia **v5+** plugin source for `rigerc/noctalia-plugins-2`.
 
 - `rigerc/example` — demonstration of bar widgets, a service, shortcut, launcher provider, floating panels, and a layer.
 
-- `rigerc/bindpeek` — native shortcut cheat sheet with live modifier overlay and animated keycaps; requires Noctalia v5.4.0+ (plugin API 43) and the separate Bindpeek CLI/watch service. See [setup](bindpeek/README.md).
+- `rigerc/transmission` — monitor transfer rates and manage a Transmission 4.0 or 4.1 torrent queue from Noctalia v5.5.0+ (plugin API 47). See [setup](transmission/README.md).
 
 This is adapted from the MIT-licensed `noctalia/example` reference plugin published by the [Noctalia team](https://github.com/noctalia-dev/official-plugins). The original source and authorship are acknowledged; changing the plugin ID avoids overriding the official copy.
 
-**Requires** a Noctalia v5 build supporting plugin API 36 or later. The example is a developer demonstration; Bindpeek is a separate functional plugin.
+**Requires** Noctalia v5. See each plugin’s setup instructions for its minimum plugin API.
 
 ## Install from GitHub
 

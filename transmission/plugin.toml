@@ -1,0 +1,74 @@
+id = "rigerc/transmission"
+name = "Transmission"
+version = "0.2.0"
+plugin_api = 47
+author = "rigerc"
+license = "MIT"
+dependencies = []
+tags = ["network", "utility"]
+icon = "download"
+description = "Monitor and manage torrents on a Transmission server from a native Noctalia panel."
+
+[[setting]]
+key = "rpc_url"
+type = "string"
+label_key = "settings.rpc_url.label"
+description_key = "settings.rpc_url.description"
+default = ""
+
+[[setting]]
+key = "username"
+type = "string"
+label_key = "settings.username.label"
+description_key = "settings.username.description"
+default = ""
+secret = true
+
+[[setting]]
+key = "password"
+type = "string"
+label_key = "settings.password.label"
+description_key = "settings.password.description"
+default = ""
+secret = true
+
+[[setting]]
+key = "refresh_interval_seconds"
+type = "int"
+label_key = "settings.refresh_interval_seconds.label"
+description_key = "settings.refresh_interval_seconds.description"
+default = 10
+min = 2
+max = 60
+
+[[setting]]
+key = "refresh_on_open"
+type = "bool"
+label_key = "settings.refresh_on_open.label"
+description_key = "settings.refresh_on_open.description"
+default = true
+
+[[setting]]
+key = "debug"
+type = "bool"
+label_key = "settings.debug.label"
+description_key = "settings.debug.description"
+default = false
+
+[[service]]
+id = "sync"
+entry = "service.luau"
+
+[[panel]]
+id = "torrents"
+entry = "panel.luau"
+width = 680
+height = 570
+placement = "floating"
+position = "center"
+dismiss_on_outside_click = false
+keyboard_focus = "on_demand"
+
+[[widget]]
+id = "status"
+entry = "widget.luau"

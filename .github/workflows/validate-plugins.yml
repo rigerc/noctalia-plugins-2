@@ -48,9 +48,3 @@ jobs:
 
       - name: Run validator tests
         run: python3 -m unittest discover -s .github/workflows -p 'test_validate_plugins.py'
-
-      - name: Install Lua 5.4
-        run: sudo apt-get update && sudo apt-get install -y lua5.4
-
-      - name: Test Bindpeek shortcut protocol
-        run: lua5.4 bindpeek/tests/shortcuts_spec.lua
