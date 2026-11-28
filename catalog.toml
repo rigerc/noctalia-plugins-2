@@ -22,25 +22,6 @@ plugin_api = 36
 tags = ["demo"]
 
 [[plugin]]
-id = "rigerc/bindpeek"
-name = "Bindpeek"
-version = "0.1.0"
-updated_at = 1794338589
-added_at = 1794338589
-author = "rigerc"
-license = "GPL-3.0-or-later"
-icon = "keyboard"
-description = "Live Wayland shortcut cheat sheet, powered by the Bindpeek keyboard service."
-plugin_api = 43
-tags = ["hyprland", "sway", "mangowc", "shortcut", "productivity"]
-
-[[plugin.release]]
-plugin_api = 36
-version = "0.1.0"
-updated_at = 1794338589
-rev = "e1a30f7cfe64765053668e915fe8e33519c3ac21"
-
-[[plugin]]
 id = "local/scrolling-strip"
 name = "Scrolling Strip"
 version = "0.9.1"
@@ -52,3 +33,16 @@ icon = "minus"
 description = "Animated window strip with click focus, hover tooltips, a window-list panel, and urgent/floating/fullscreen markers."
 plugin_api = 28
 tags = ["bar", "panel", "service", "utility"]
+
+[[plugin]]
+id = "rigerc/transmission"
+name = "Transmission"
+version = "0.2.0"
+updated_at = 1795833378
+added_at = 1795833378
+author = "rigerc"
+license = "MIT"
+icon = "download"
+description = "Monitor and manage torrents on a Transmission server from a native Noctalia panel."
+plugin_api = 47
+tags = ["network", "utility"]
